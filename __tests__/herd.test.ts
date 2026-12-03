@@ -107,3 +107,31 @@ test('الغنم والراعي يبقون داخل العالم', () => {
     expect(x.y).toBeLessThanOrEqual(HERD.WORLD_H);
   }
 });
+
+describe('QA: مدخلات تالفة لا تفسد الحالة', () => {
+  const finite = (s: HerdState) =>
+    Number.isFinite(s.shepherd.x) &&
+    Number.isFinite(s.shepherd.y) &&
+    s.sheep.every((h) => Number.isFinite(h.x) && Number.isFinite(h.y));
+
+  test('هدف لانهائي أو NaN (مثلاً قسمة على مقياس صفر) لا يفسد الراعي', () => {
+    for (const bad of [Infinity, -Infinity, NaN]) {
+      const s = createHerd(1);
+      stepHerd(s, DT, { target: { x: bad, y: 10 } });
+      stepHerd(s, DT, { target: { x: 10, y: bad } });
+      for (let i = 0; i < 60; i++) stepHerd(s, DT, { target: { x: 180, y: 300 } });
+      expect(finite(s)).toBe(true);
+    }
+  });
+
+  test('dt غير صالح (NaN أو سالب) يُتجاهل', () => {
+    for (const dt of [NaN, -1, Infinity]) {
+      const s = createHerd(2);
+      stepHerd(s, dt, { target: { x: 180, y: 300 } });
+      stepHerd(s, DT, { target: { x: 180, y: 300 } });
+      expect(finite(s)).toBe(true);
+      expect(Number.isFinite(s.time)).toBe(true);
+      expect(s.time).toBeGreaterThanOrEqual(0);
+    }
+  });
+});

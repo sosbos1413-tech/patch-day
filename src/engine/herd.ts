@@ -83,10 +83,13 @@ function clamp(v: number, lo: number, hi: number): number {
 /** تقدّم المحاكاة dt ثانية (يُفضَّل dt ثابت ≤ 1/30). */
 export function stepHerd(state: HerdState, dt: number, input: HerdInput): void {
   if (state.over) return;
+  // dt تالف (NaN أو سالب أو لانهائي) يُتجاهل بدل أن يفسد الحالة للأبد
+  if (!Number.isFinite(dt) || dt < 0) return;
 
   // الراعي
   const sh = state.shepherd;
-  if (input.target) {
+  // هدف تالف (NaN/لانهائي، مثلاً من قسمة على مقياس صفر) يُعامل كأنه لا إصبع
+  if (input.target && Number.isFinite(input.target.x) && Number.isFinite(input.target.y)) {
     const dx = input.target.x - sh.x;
     const dy = input.target.y - sh.y;
     const d = Math.hypot(dx, dy);

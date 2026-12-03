@@ -23,7 +23,9 @@ export function GameScreen({ seed, onFinish }: Props) {
   const offX = (width - HERD.WORLD_W * scale) / 2;
   const offY = (height - HERD.WORLD_H * scale) / 2;
 
-  const stateRef = useRef<HerdState>(createHerd(seed));
+  // تهيئة كسولة: createHerd لا يُستدعى في كل إطار رسم
+  const [initialHerd] = useState(() => createHerd(seed));
+  const stateRef = useRef<HerdState>(initialHerd);
   const targetRef = useRef<Vec | null>(null);
   const scaleRef = useRef({ scale, offX, offY });
   scaleRef.current = { scale, offX, offY };
