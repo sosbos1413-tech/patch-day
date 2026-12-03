@@ -50,3 +50,21 @@ export const TRAIT_EFFECTS: Record<TraitId, TraitEffect> = {
   hakim: { stats: { hikma: 1, dahaa: 1 } },
   ahmaq: { stats: { hikma: -1, dahaa: -1 } },
 };
+
+/** أرقام النموذج القابل للعب (بطاقات المعضلات). */
+export const PLAY = {
+  METER_START: 50, // الهيبة والرزق
+  METER_MIN: 0,
+  YEARS_PER_TURN: 2, // كل بطاقة = سنتين
+  YEARLY_RIZQ: 2, // دخل الحلال كل سنة
+  YEARLY_HAIBA: -1, // الناس تنسى أمجادك
+  METER_MAX: 100,
+  WIN_YEARS: 100, // تصمد السلالة 100 سنة = فوز
+  REBEL_LOYALTY: 20, // تحت هذا الولاء يتمرد البالغ
+  REGENCY_HAIBA_LOSS: 20, // شيخ قاصر
+  PASSED_OVER_LOYALTY: -25, // من حُرم من المشيخة
+  RECENT_CARDS: 3, // لا تتكرر البطاقة خلال آخر 3 أدوار
+  // فرصة النجاح من قدرة 1..10: 0.15 + 0.075 * القدرة
+  SKILL_BASE: 0.15,
+  SKILL_STEP: 0.075,
+} as const;
