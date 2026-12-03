@@ -68,3 +68,45 @@ export const PLAY = {
   SKILL_BASE: 0.15,
   SKILL_STEP: 0.075,
 } as const;
+
+/** المرحلة 1: القطيع. كل أرقام الحركة والإحساس هنا. وحدات العالم: 360 × 640. */
+export const HERD = {
+  WORLD_W: 360,
+  WORLD_H: 640,
+  // الحظيرة: مستطيل أسفل الشاشة، مدخلها من الأعلى
+  PEN_X: 100,
+  PEN_Y: 540,
+  PEN_W: 160,
+  PEN_H: 100,
+  SHEEP_COUNT: 12,
+  ROUND_SECONDS: 60,
+  // مكان بدء الراعي والقطيع
+  SHEPHERD_START_X: 180,
+  SHEPHERD_START_Y: 500,
+  FLOCK_CENTER_X: 180,
+  FLOCK_CENTER_Y: 230,
+  FLOCK_SPREAD: 70, // نصف قطر انتشار القطيع الأول
+  // الراعي (ثابت في المرحلة 1؛ يصير من القدرات في المرحلة 3)
+  SHEPHERD_SPEED: 160,
+  SHEPHERD_ARRIVE_DIST: 4, // يتوقف إذا قرب من الهدف
+  TOUCH_OFFSET_Y: 40, // الراعي يتبع نقطة فوق الإصبع بهذه الوحدات
+  // الغنم
+  FEAR_RADIUS: 90, // تهرب إذا اقترب الراعي أقل من هذا
+  FLEE_SPEED: 110, // أقصى سرعة هروب
+  GRAZE_SPEED: 14, // سرعة التجوال الهادئ
+  COHESION_WEIGHT: 0.35, // ميل للمركز (0 إلى 1) — يصير من الحكمة لاحقاً
+  COHESION_RADIUS: 140, // يرى الجيران ضمن هذا
+  COHESION_SPEED: 22,
+  SEPARATION_RADIUS: 18,
+  SEPARATION_SPEED: 40,
+  WANDER_JITTER: 1.6, // تغيّر اتجاه التجوال في الثانية
+  STEER_RATE: 5, // سرعة تبدّل السرعة نحو المطلوب (لإحساس انسيابي)
+  WALL_MARGIN: 12,
+  // الحظيرة: غنمة تدخلها تبقى (جدران جانبية وسفلية)
+  PEN_INSET: 8,
+  // ألوان السماء (تدرّج من الظهر إلى المغيب)
+  SKY: ['#F6E27A', '#F2B27A', '#E7788A', '#C4502E'],
+  // معايير نتيجة الجولة (للرسالة فقط في المرحلة 1)
+  RESULT_GOOD: 10,
+  RESULT_OK: 6,
+} as const;
