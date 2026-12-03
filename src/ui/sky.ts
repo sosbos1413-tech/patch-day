@@ -1,4 +1,4 @@
-/** لون السماء من تقدّم الجولة (0 إلى 1): تدرّج بين محطات HERD.SKY. */
+/** لون السماء من تقدّم الجولة (0 إلى 1): تدرّج بين محطات SKY في theme.ts. */
 import { SKY } from './theme';
 
 function hex(c: string): [number, number, number] {
