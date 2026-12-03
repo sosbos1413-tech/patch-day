@@ -28,6 +28,8 @@ button.link{background:none;color:#555;text-decoration:underline;width:auto;min-
 .outcome{margin:12px 0 0;padding:8px 12px;background:#f1f1f1;font-style:italic}
 details{margin:12px 0}summary{cursor:pointer;font-weight:600;min-height:32px}
 ul{padding-inline-start:18px;margin:6px 0;font-size:15px}small{color:#666}
+textarea{width:100%;font:inherit;font-size:16px;margin-top:8px}
+:root{color-scheme:light}
 </style>
 </head>
 <body>

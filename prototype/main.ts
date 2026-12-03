@@ -61,14 +61,22 @@ function render(): void {
         <p>${esc(p.over.reason)}</p>
         <p>${esc(summary(p))}</p>
         <button id="copy">انسخ النتيجة وأرسلها</button>
+        <textarea id="result" hidden readonly rows="4">${esc(text)}</textarea>
         <button id="again" class="sec">العب من جديد</button>
       </section>`;
     setTimeout(() => {
       document.getElementById('copy')!.onclick = () => {
-        navigator.clipboard?.writeText(text).then(
-          () => { (document.getElementById('copy') as HTMLButtonElement).textContent = 'تم النسخ'; },
-          () => prompt('انسخ:', text),
-        );
+        const btn = document.getElementById('copy') as HTMLButtonElement;
+        const fallback = () => {
+          // النسخ ممنوع في بعض المتصفحات: نعرض النص لينسخه اللاعب بيده
+          const t = document.getElementById('result') as HTMLTextAreaElement;
+          t.hidden = false;
+          t.select();
+          btn.textContent = 'انسخ النص من المربع';
+        };
+        try {
+          navigator.clipboard.writeText(text).then(() => { btn.textContent = 'تم النسخ'; }, fallback);
+        } catch { fallback(); }
       };
       document.getElementById('again')!.onclick = () => newGame();
     });
@@ -97,7 +105,12 @@ function render(): void {
   app.querySelectorAll<HTMLButtonElement>('button[data-i]').forEach((b) => {
     b.onclick = () => { choose(p, Number(b.dataset.i)); save(); render(); window.scrollTo(0, 0); };
   });
-  document.getElementById('reset')!.onclick = () => { if (confirm('تبدأ لعبة جديدة؟')) newGame(); };
+  // ضغطتين بدل confirm (ممنوع داخل الإطار)
+  const reset = document.getElementById('reset') as HTMLButtonElement;
+  reset.onclick = () => {
+    if (reset.dataset.armed) newGame();
+    else { reset.dataset.armed = '1'; reset.textContent = 'متأكد؟ اضغط مرة ثانية'; }
+  };
 }
 
 const urlSeed = Number(new URLSearchParams(location.search).get('seed'));
