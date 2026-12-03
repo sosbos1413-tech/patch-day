@@ -1,12 +1,12 @@
 /** لون السماء من تقدّم الجولة (0 إلى 1): تدرّج بين محطات HERD.SKY. */
-import { HERD } from '../data/balance';
+import { SKY } from './theme';
 
 function hex(c: string): [number, number, number] {
   return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 }
 
 export function skyColor(progress: number): string {
-  const stops = HERD.SKY;
+  const stops = SKY;
   const p = Math.min(1, Math.max(0, progress)) * (stops.length - 1);
   const i = Math.min(stops.length - 2, Math.floor(p));
   const f = p - i;

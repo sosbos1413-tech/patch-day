@@ -2,10 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Text, View, useWindowDimensions, StyleSheet } from 'react-native';
 import { HERD } from '../data/balance';
 import { createHerd, result, stepHerd, type HerdResult, type HerdState, type Vec } from '../engine/herd';
+import { Ground, Pen, Sheep, Shepherd } from './art';
+import { feel } from './feel';
 import { skyColor } from './sky';
+import { COLORS, FONT, FX, SIZE, ar } from './theme';
 
 const STEP = 1 / 60;
 const MAX_STEPS_PER_FRAME = 5; // لا ندخل دوامة موت إذا تأخر إطار
+
+const PEN_RECT = { x: HERD.PEN_X, y: HERD.PEN_Y, w: HERD.PEN_W, h: HERD.PEN_H };
 
 interface Props {
   seed: number;
@@ -23,10 +28,19 @@ export function GameScreen({ seed, onFinish }: Props) {
   const scaleRef = useRef({ scale, offX, offY });
   scaleRef.current = { scale, offX, offY };
   const [, setFrame] = useState(0);
+  // حالة الشكل فقط (لا تدخل المحرك): ومضة الحظيرة، لحظة دخول كل غنمة، زاوية الرأس، علامات +١
+  const fx = useRef({
+    flash: 0,
+    penned: 0,
+    entered: new Map<number, number>(),
+    angle: new Map<number, number>(),
+    plus: [] as { t0: number; dx: number }[],
+  });
 
   useEffect(() => {
     stateRef.current = createHerd(seed);
     targetRef.current = null;
+    fx.current = { flash: 0, penned: 0, entered: new Map(), angle: new Map(), plus: [] };
     let raf = 0;
     let last = 0;
     let acc = 0;
@@ -42,9 +56,11 @@ export function GameScreen({ seed, onFinish }: Props) {
         n++;
       }
       if (n === MAX_STEPS_PER_FRAME) acc = 0;
+      trackFx(stateRef.current, fx.current, n * STEP);
       setFrame((f) => (f + 1) & 0xffff);
       if (stateRef.current.over && !finished) {
         finished = true;
+        feel.roundEnd();
         onFinish(result(stateRef.current));
         return;
       }
@@ -78,7 +94,10 @@ export function GameScreen({ seed, onFinish }: Props) {
   }, []);
 
   const s = stateRef.current;
+  const f = fx.current;
   const inPen = s.sheep.filter((x) => x.inPen).length;
+  const touching = targetRef.current;
+  const bump = 1 + 0.3 * f.flash;
 
   return (
     <View
@@ -92,78 +111,172 @@ export function GameScreen({ seed, onFinish }: Props) {
           { left: offX, top: offY, width: HERD.WORLD_W * scale, height: HERD.WORLD_H * scale },
         ]}
       >
-        <View
-          style={[
-            styles.pen,
-            {
-              left: HERD.PEN_X * scale,
-              top: HERD.PEN_Y * scale,
-              width: HERD.PEN_W * scale,
-              height: HERD.PEN_H * scale,
-            },
-          ]}
+        <Ground k={scale} />
+        <Pen
+          k={scale}
+          rect={PEN_RECT}
+          flash={Math.round(f.flash * 20) / 20}
         />
-        {s.sheep.map((sh) => (
+        {f.plus.map((p, i) => {
+          const a = (s.time - p.t0) / FX.PLUS_SECONDS;
+          return (
+            <Text
+              key={i}
+              style={[
+                styles.plus,
+                {
+                  left: (HERD.PEN_X + HERD.PEN_W / 2 + p.dx - 20) * scale,
+                  top: (HERD.PEN_Y - 14 - 34 * a) * scale,
+                  width: 40 * scale,
+                  fontSize: 18 * scale,
+                  opacity: Math.max(0, 1 - a),
+                },
+              ]}
+            >
+              {'+' + ar(1)}
+            </Text>
+          );
+        })}
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            width: HERD.FEAR_RADIUS * 2 * scale,
+            height: HERD.FEAR_RADIUS * 2 * scale,
+            borderRadius: HERD.FEAR_RADIUS * scale,
+            borderWidth: 1.5,
+            borderColor: COLORS.KOHL,
+            opacity: 0.2,
+            transform: [
+              { translateX: (s.shepherd.x - HERD.FEAR_RADIUS) * scale },
+              { translateY: (s.shepherd.y - HERD.FEAR_RADIUS) * scale },
+            ],
+          }}
+        />
+        {s.sheep.map((sh) => {
+          const age = s.time - (f.entered.get(sh.id) ?? -9);
+          const pop = age >= 0 && age < FX.POP_SECONDS ? 1 + 0.45 * Math.sin((age / FX.POP_SECONDS) * Math.PI) : 1;
+          return (
+            <Sheep
+              key={sh.id}
+              k={scale}
+              style={{
+                transform: [
+                  { translateX: (sh.x - SIZE.SHEEP_W / 2) * scale },
+                  { translateY: (sh.y - SIZE.SHEEP_H / 2) * scale },
+                  { rotate: `${f.angle.get(sh.id) ?? 0}rad` },
+                  { scale: pop },
+                ],
+              }}
+            />
+          );
+        })}
+        <Shepherd
+          k={scale}
+          style={{
+            transform: [
+              { translateX: (s.shepherd.x - SIZE.SHEPHERD / 2) * scale },
+              { translateY: (s.shepherd.y - SIZE.SHEPHERD / 2) * scale },
+            ],
+          }}
+        />
+        {touching && (
           <View
-            key={sh.id}
-            style={[
-              styles.sheep,
-              {
-                width: 18 * scale,
-                height: 14 * scale,
-                borderRadius: 8 * scale,
-                transform: [{ translateX: (sh.x - 9) * scale }, { translateY: (sh.y - 7) * scale }],
-              },
-            ]}
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              width: 16 * scale,
+              height: 16 * scale,
+              borderRadius: 8 * scale,
+              borderWidth: 2,
+              borderColor: COLORS.WOOL,
+              transform: [{ translateX: (touching.x - 8) * scale }, { translateY: (touching.y - 8) * scale }],
+            }}
           />
-        ))}
-        <View
-          style={[
-            styles.shepherd,
-            {
-              width: 22 * scale,
-              height: 22 * scale,
-              borderRadius: 11 * scale,
-              transform: [{ translateX: (s.shepherd.x - 11) * scale }, { translateY: (s.shepherd.y - 11) * scale }],
-            },
-          ]}
-        />
+        )}
       </View>
-      <Text pointerEvents="none" style={styles.count}>
-        {inPen} / {s.sheep.length}
-      </Text>
+      <View pointerEvents="none" style={[styles.pill, { transform: [{ scale: bump }] }]}>
+        <Text style={styles.count}>
+          {ar(inPen)} / {ar(s.sheep.length)}
+        </Text>
+      </View>
     </View>
   );
 }
 
-const KOHL = '#1B1613';
+/** ردة الفعل البصرية: تُحدَّث من حالة المحرك بلا تعديلها. */
+function trackFx(s: HerdState, f: FxState, dt: number): void {
+  f.flash = Math.max(0, f.flash - FX.FLASH_DECAY * dt);
+  let penned = 0;
+  for (const sh of s.sheep) {
+    if (sh.inPen) {
+      penned++;
+      if (!f.entered.has(sh.id)) {
+        f.entered.set(sh.id, s.time);
+        f.flash = 1;
+        f.plus.push({ t0: s.time, dx: ((sh.x - HERD.PEN_X) / HERD.PEN_W - 0.5) * 60 });
+      }
+    }
+    const speed = Math.hypot(sh.vx, sh.vy);
+    const prev = f.angle.get(sh.id);
+    if (speed > 6) {
+      const want = Math.atan2(sh.vy, sh.vx);
+      if (prev === undefined) f.angle.set(sh.id, want);
+      else {
+        let d = want - prev;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        f.angle.set(sh.id, prev + d * 0.2);
+      }
+    }
+  }
+  if (penned > f.penned) feel.sheepPenned();
+  f.penned = penned;
+  f.plus = f.plus.filter((p) => s.time - p.t0 < FX.PLUS_SECONDS).slice(-3);
+}
+
+interface FxState {
+  flash: number;
+  penned: number;
+  entered: Map<number, number>;
+  angle: Map<number, number>;
+  plus: { t0: number; dx: number }[];
+}
 
 const styles = StyleSheet.create({
-  root: { flex: 1, touchAction: 'none' } as object,
+  root: { flex: 1, overflow: 'hidden', touchAction: 'none' } as object,
   world: { position: 'absolute', direction: 'ltr' },
-  pen: {
+  plus: {
     position: 'absolute',
-    backgroundColor: 'rgba(120,80,40,0.35)',
-    borderColor: '#5A3A1E',
-    borderWidth: 4,
-    borderTopWidth: 0,
-  },
-  sheep: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    backgroundColor: '#F7F1E3',
-    borderColor: KOHL,
+    textAlign: 'center',
+    color: COLORS.OASIS,
+    fontFamily: FONT.bodyBold,
+    fontWeight: '800',
+    backgroundColor: COLORS.WOOL,
+    borderColor: COLORS.KOHL,
     borderWidth: 1.5,
+    borderRadius: 14,
+    overflow: 'hidden',
   },
-  shepherd: { position: 'absolute', left: 0, top: 0, backgroundColor: KOHL },
-  count: {
+  pill: {
     position: 'absolute',
-    top: 44,
+    top: 48,
     alignSelf: 'center',
-    color: KOHL,
-    fontSize: 20,
+    minWidth: 96,
+    paddingHorizontal: 18,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: COLORS.WOOL,
+    borderColor: COLORS.KOHL,
+    borderWidth: 2,
+    alignItems: 'center',
+  },
+  count: {
+    color: COLORS.KOHL,
+    fontFamily: FONT.display,
+    fontSize: 24,
     fontWeight: '700',
-    opacity: 0.7,
+    lineHeight: 34,
   },
 });
