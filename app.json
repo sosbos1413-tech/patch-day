@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "سلالة",
+    "name": "أربعين سنة ألعاب",
     "slug": "silala",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -27,6 +27,18 @@
     },
     "extra": {
       "rtl": true
-    }
+    },
+    "plugins": [
+      "expo-font",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-asset"
+    ]
   }
 }
